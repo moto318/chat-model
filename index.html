@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>やりとりモデル（メッセージ風）</title>
+<style>
+:root{
+  --fs:26px;            /* チャットの文字サイズ（ボタンで変わる） */
+  --chat-bg:#8fabd6;    /* トーク画面の背景 */
+  --me:#8de055;         /* 右側（自分）の吹き出し */
+  --you:#ffffff;        /* 左側（相手）の吹き出し */
+  --ink:#1d2433;
+  --ui:#f2f5f9;
+  --accent:#06a35a;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  display:flex;flex-direction:column;height:100vh;height:100dvh;
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",Meiryo,sans-serif;
+  background:var(--ui);color:var(--ink);
+  -webkit-tap-highlight-color:transparent;
+}
+button,select,input,textarea{font-family:inherit;font-size:1rem}
+button{cursor:pointer}
+
+/* ===== 上のツールバー ===== */
+.toolbar{
+  flex:none;display:flex;flex-wrap:wrap;gap:6px;align-items:center;
+  padding:8px 12px;background:#fff;border-bottom:1px solid #dde3ea;
+}
+.toolbar a.home{color:#5a6b80;text-decoration:none;font-size:.9rem;margin-right:4px;white-space:nowrap}
+.toolbar select{
+  min-height:40px;max-width:min(42vw,360px);padding:4px 8px;border:1px solid #c8d1dc;border-radius:8px;background:#fff;font-weight:700;
+}
+.tbtn{
+  min-height:40px;padding:4px 12px;border:1px solid #c8d1dc;border-radius:8px;background:#fff;color:var(--ink);
+  font-weight:700;white-space:nowrap;
+}
+.tbtn:hover{background:#f4f7fa}
+.tbtn.toggle[aria-pressed="true"]{background:#e3f7ea;border-color:var(--accent);color:#04673a}
+.spacer{flex:1}
+.group{display:flex;gap:4px;align-items:center}
+.sep{width:1px;height:26px;background:#dde3ea;margin:0 4px}
+
+/* ===== トーク画面 ===== */
+main{flex:1;min-height:0;display:flex;justify-content:center;padding:10px}
+.phone{
+  width:100%;max-width:calc(var(--fs) * 30);
+  display:flex;flex-direction:column;border-radius:18px;overflow:hidden;
+  background:var(--chat-bg);box-shadow:0 6px 24px rgba(30,50,80,.18);
+}
+.phone-head{
+  flex:none;display:flex;align-items:center;gap:.5em;
+  padding:.45em .8em;background:#26324a;color:#fff;
+  font-size:calc(var(--fs) * .8);font-weight:700;
+}
+.phone-head .back{font-size:1.4em;line-height:1;opacity:.8}
+.phone-head .h-ico{font-size:1.1em}
+.chat{
+  flex:1;overflow-y:auto;font-size:var(--fs);
+  padding:.4em .6em 1.4em;cursor:pointer;
+  -webkit-user-select:none;user-select:none;
+}
+.pill{
+  display:table;margin:.3em auto .6em;padding:.2em .9em;border-radius:999px;
+  background:rgba(20,35,60,.28);color:#fff;font-size:.6em;font-weight:700;text-align:center;
+}
+.hint{
+  display:table;margin:2.5em auto 0;padding:.5em 1em;border-radius:12px;
+  background:rgba(255,255,255,.85);color:#3a4a60;font-size:.62em;text-align:center;line-height:1.6;
+}
+.msg{display:flex;align-items:flex-start;gap:.35em;margin-top:.3em}
+.msg.first{margin-top:.75em}
+.msg.right{justify-content:flex-end}
+.msg.new{animation:pop .28s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(.4em) scale(.96)}to{opacity:1;transform:none}}
+.avatar{
+  flex:none;width:1.9em;height:1.9em;border-radius:50%;background:#fff;
+  display:grid;place-items:center;font-size:1em;line-height:1;overflow:hidden;
+}
+.avatar.ghost{visibility:hidden}
+.mbody{max-width:78%;display:flex;flex-direction:column;align-items:flex-start}
+.right .mbody{align-items:flex-end}
+.name{font-size:.55em;color:#1d2a44;opacity:.8;margin:0 .3em .15em;font-weight:700}
+.bubble{
+  position:relative;background:var(--you);border-radius:.85em;
+  padding:.4em .7em;line-height:1.45;word-break:break-word;cursor:pointer;
+  box-shadow:0 1px 1px rgba(0,0,0,.06);
+}
+.right .bubble{background:var(--me)}
+.first.left .bubble{border-top-left-radius:.25em}
+.first.right .bubble{border-top-right-radius:.25em}
+.first.left .bubble::before,.first.right .bubble::before{
+  content:"";position:absolute;top:0;width:.55em;height:.55em;
+}
+.first.left .bubble::before{left:-.42em;background:linear-gradient(to bottom left,var(--you) 50%,transparent 51%)}
+.first.right .bubble::before{right:-.42em;background:linear-gradient(to bottom right,var(--me) 50%,transparent 51%)}
+.bubble.speaking{outline:.12em solid rgba(255,200,0,.9)}
+.ja{
+  font-size:.6em;color:#4a5566;line-height:1.5;
+  border-top:1px dashed rgba(0,0,0,.25);margin-top:.35em;padding-top:.25em;
+}
+body.no-trans .ja{display:none}
+
+/* 穴あき */
+.blank{
+  display:inline-block;min-width:3em;padding:0 .3em;margin:0 .05em;text-align:center;
+  color:transparent;background:rgba(255,255,255,.7);
+  border-bottom:.1em solid #333;border-radius:.2em .2em 0 0;cursor:pointer;
+}
+.right .blank{background:rgba(255,255,255,.55)}
+.blank.open,body.show-ans .blank{color:#c0262d;font-weight:800;background:#fff59d}
+
+/* ===== 下の操作ボタン ===== */
+.controls{
+  flex:none;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;
+  padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #dde3ea;
+}
+.cbtn{
+  min-height:48px;min-width:64px;padding:6px 16px;border:1px solid #c8d1dc;border-radius:10px;
+  background:#fff;color:var(--ink);font-weight:800;font-size:1rem;
+}
+.cbtn.primary{background:var(--accent);border-color:var(--accent);color:#fff;min-width:140px;font-size:1.1rem}
+.cbtn:disabled{opacity:.4;cursor:default}
+#progress{min-width:84px;text-align:center;font-weight:800;color:#5a6b80}
+
+/* ===== 編集画面 ===== */
+.overlay{
+  position:fixed;inset:0;z-index:20;background:rgba(20,30,45,.5);
+  display:flex;justify-content:center;align-items:flex-start;overflow-y:auto;padding:20px 12px;
+}
+.overlay[hidden]{display:none}
+.panel{
+  width:100%;max-width:980px;background:#fff;border-radius:16px;padding:18px 20px 20px;
+  box-shadow:0 10px 40px rgba(0,0,0,.25);
+}
+.panel h2{margin:0 0 12px;font-size:1.25rem}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px}
+.field{display:flex;flex-direction:column;gap:4px;font-size:.85rem;font-weight:700;color:#4a5566}
+.field input[type=text],.field select{
+  min-height:40px;padding:6px 10px;border:1px solid #c8d1dc;border-radius:8px;font-size:1rem;font-weight:400;color:var(--ink);
+}
+.field.grow{flex:1;min-width:220px}
+.person{border:1px solid #dde3ea;border-radius:12px;padding:10px 12px;flex:1;min-width:280px}
+.person h3{margin:0 0 8px;font-size:.95rem}
+.person .row{margin:0}
+.ico-input{width:4.2em;text-align:center;font-size:1.3rem !important}
+.radios{display:flex;gap:16px;align-items:center;font-size:.95rem;font-weight:400;color:var(--ink);min-height:40px}
+.radios label{display:flex;align-items:center;gap:4px;cursor:pointer}
+.editwrap{display:grid;grid-template-columns:1fr 300px;gap:14px}
+@media (max-width:760px){.editwrap{grid-template-columns:1fr}}
+textarea{
+  width:100%;min-height:340px;padding:10px 12px;border:1px solid #c8d1dc;border-radius:10px;
+  font-size:1rem;line-height:1.7;resize:vertical;
+}
+.howto{background:#f4f7fa;border-radius:10px;padding:10px 14px;font-size:.85rem;line-height:1.7}
+.howto h4{margin:0 0 4px;font-size:.9rem}
+.howto code{background:#fff;border:1px solid #dde3ea;border-radius:4px;padding:1px 5px;font-size:.85rem;white-space:nowrap}
+.howto ul{margin:4px 0 0;padding-left:1.2em}
+#check{margin-top:6px;font-size:.88rem;line-height:1.6}
+#check .ok{color:#04673a;font-weight:700}
+#check .warn{color:#b3261e}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.actions .spacer{flex:1}
+.danger{color:#b3261e !important;border-color:#e8b4b0 !important}
+
+/* ===== 同期 ===== */
+.tbtn.sync-ok{border-color:#8ec9a6;color:#04673a}
+.tbtn.sync-err{border-color:#e8b4b0;color:#b3261e;background:#fff5f4}
+.lead{margin:0 0 12px;font-size:.92rem;line-height:1.7;color:#3a4a60}
+.status-box{border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:.92rem;font-weight:700;line-height:1.6;background:#f4f7fa;color:#4a5566}
+.status-box.ok{background:#e3f7ea;color:#04673a}
+.status-box.err{background:#fff0ee;color:#b3261e}
+.box{border:1px solid #dde3ea;border-radius:12px;padding:12px 14px;margin-top:14px;font-size:.9rem;line-height:1.7}
+.box h3{margin:0 0 6px;font-size:.98rem}
+.box p{margin:0 0 8px}
+.box summary{cursor:pointer;font-weight:800;font-size:.98rem}
+.box ol{margin:8px 0;padding-left:1.4em}
+.box ol li{margin-bottom:4px}
+.box b.ui{background:#eef2f7;border-radius:4px;padding:0 5px;white-space:nowrap}
+.copyrow{display:flex;gap:8px;align-items:stretch}
+.copyrow input{flex:1;min-width:0;min-height:44px;padding:6px 10px;border:1px solid #c8d1dc;border-radius:8px;font-size:.85rem;background:#f8fafc}
+#gasCode{min-height:180px;font-family:Menlo,Consolas,monospace;font-size:.78rem;line-height:1.5;background:#f8fafc;margin:6px 0 8px}
+.note{font-size:.82rem;color:#6a7686}
+</style>
+</head>
+<body>
+
+<header class="toolbar">
+  <a class="home" href="../index.html">← ポータル</a>
+  <select id="convSelect" aria-label="会話をえらぶ"></select>
+  <button class="tbtn" id="btnEdit">✏️ 編集</button>
+  <button class="tbtn" id="btnNew">＋ 新規</button>
+  <button class="tbtn" id="btnSync">☁️ 同期</button>
+  <span class="spacer"></span>
+  <div class="group">
+    <button class="tbtn toggle" id="tgSpeech" aria-pressed="true">🔊 音声</button>
+    <select id="rateSel" aria-label="読み上げの速さ">
+      <option value="0.7">ゆっくり</option>
+      <option value="0.9">ふつう</option>
+    </select>
+  </div>
+  <button class="tbtn toggle" id="tgTrans" aria-pressed="false">訳</button>
+  <button class="tbtn toggle" id="tgAns" aria-pressed="false">答え</button>
+  <span class="sep"></span>
+  <div class="group">
+    <button class="tbtn" id="fontDown" aria-label="文字を小さく">A−</button>
+    <button class="tbtn" id="fontUp" aria-label="文字を大きく">A＋</button>
+  </div>
+  <button class="tbtn" id="btnFull" title="全画面">⛶ 全画面</button>
+</header>
+
+<main>
+  <div class="phone">
+    <div class="phone-head"><span class="back">‹</span><span class="h-ico" id="headIco"></span><span id="headName"></span></div>
+    <div class="chat" id="chat"></div>
+  </div>
+</main>
+
+<footer class="controls">
+  <button class="cbtn" id="btnReset">⟲ 最初から</button>
+  <button class="cbtn" id="btnPrev">◀ 戻る</button>
+  <span id="progress">0 / 0</span>
+  <button class="cbtn primary" id="btnNext">次へ ▶</button>
+  <button class="cbtn" id="btnAll">全部表示</button>
+</footer>
+
+<!-- 同期の設定画面 -->
+<div class="overlay" id="syncPanel" hidden>
+  <div class="panel" role="dialog" aria-labelledby="syncTitle">
+    <h2 id="syncTitle">☁️ 同期の設定</h2>
+    <p class="lead">同期を使うと、Mac・iPad など、いくつもの端末で同じ会話を使えます。会話は<b>先生ご自身のGoogleスプレッドシート</b>に保存されます。</p>
+    <div class="status-box" id="syncStatus"></div>
+    <div class="row">
+      <label class="field grow">同期URL（Apps Script の「ウェブアプリのURL」。下の「設定リンク」を貼りつけてもOK）
+        <input type="text" id="sUrl" placeholder="https://script.google.com/macros/s/……/exec" autocomplete="off" spellcheck="false">
+      </label>
+    </div>
+    <div class="row">
+      <label class="field">合言葉
+        <input type="text" id="sKey" autocomplete="off" spellcheck="false">
+      </label>
+    </div>
+    <div class="actions" style="margin-top:0">
+      <button class="cbtn danger" id="sOff">この端末の同期をやめる</button>
+      <span class="spacer"></span>
+      <button class="cbtn" id="sClose">閉じる</button>
+      <button class="cbtn primary" id="sSave">保存して同期</button>
+    </div>
+
+    <section class="box" id="sShare">
+      <h3>📱 ほかの端末（iPadなど）も同じ設定にする</h3>
+      <p>下の「設定リンク」をコピーして、AirDrop やメールで iPad に送り、iPad で開くだけで設定できます。<br>
+      ホーム画面に追加したアイコンから使う場合は、そのアプリの同期URLの欄に設定リンクを貼りつけて「保存して同期」を押してください。</p>
+      <div class="copyrow"><input type="text" id="sLink" readonly><button class="cbtn" id="sCopyLink">コピー</button></div>
+      <p class="note" id="sLinkNote"></p>
+    </section>
+
+    <details class="box" id="sGuide">
+      <summary>🛠 はじめての準備（最初に1回だけ・パソコンで）</summary>
+      <ol>
+        <li>Googleドライブで、新しい<b>Googleスプレッドシート</b>を作ります（名前の例：やりとりモデル同期）。</li>
+        <li>スプレッドシートのメニューの <b class="ui">拡張機能</b> →<b class="ui">Apps Script</b> を開きます。</li>
+        <li>最初から書いてある文字を全部消して、下の「コードをコピー」で写したコードを貼りつけます。</li>
+        <li>2行目の <code>ここに合言葉</code> を、自分で決めた合言葉に書きかえます（" " は消さない）。</li>
+        <li>💾（保存）ボタンを押します。</li>
+        <li>右上の <b class="ui">デプロイ</b> →<b class="ui">新しいデプロイ</b> → 歯車マーク →<b class="ui">ウェブアプリ</b> を選びます。</li>
+        <li>「次のユーザーとして実行」は<b>自分</b>、「アクセスできるユーザー」は<b>全員</b>にして、<b class="ui">デプロイ</b> を押します。</li>
+        <li>「アクセスを承認」→ 自分のアカウントを選ぶ →「詳細」→「（安全ではないページ）に移動」→「許可」と進みます。<br><span class="note">※ 自分で作ったコードなので、この警告が出ても問題ありません。</span></li>
+        <li>表示された<b>ウェブアプリのURL</b>（https://script.google.com/macros/s/…/exec）をコピーして、上の「同期URL」に貼りつけ、合言葉を入れて「保存して同期」を押します。</li>
+      </ol>
+      <textarea id="gasCode" readonly spellcheck="false"></textarea>
+      <button class="cbtn" id="sCopyCode">コードをコピー</button>
+    </details>
+  </div>
+</div>
+
+<!-- スプレッドシート（Apps Script）に貼りつけるコード -->
+<script type="text/plain" id="gasSrc">// ===== やりとりモデル（メッセージ風）同期用コード =====
+const PASSWORD = "ここに合言葉";   // ← " " の中を自分の合言葉に書きかえる
+
+const SHEET_NAME = "会話データ";
+
+function doGet() {
+  return out({ ok: true, app: "chat_model_sync" });
+}
+
+function doPost(e) {
+  let req;
+  try { req = JSON.parse(e.postData.contents); } catch (err) { return out({ ok: false, error: "bad_request" }); }
+  if (req.key !== PASSWORD) return out({ ok: false, error: "wrong_key" });
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sheet = getSheet();
+    const map = {};
+    sheet.getDataRange().getValues().slice(1).forEach(function (row) {
+      try { const c = JSON.parse(row[3]); if (c && c.id) map[c.id] = c; } catch (err) {}
+    });
+    (req.convs || []).forEach(function (c) {
+      if (!c || !c.id) return;
+      const old = map[c.id];
+      if (!old || (c.updatedAt || 0) > (old.updatedAt || 0)) map[c.id] = c;
+    });
+    const list = Object.keys(map).map(function (id) { return map[id]; });
+    const rows = [["タイトル", "更新日時", "状態", "データ（さわらないでください）"]].concat(
+      list.map(function (c) {
+        return ["'" + (c.title || ""), c.updatedAt ? new Date(c.updatedAt) : "", c.deleted ? "削除済み" : "", JSON.stringify(c)];
+      })
+    );
+    sheet.clearContents();
+    sheet.getRange(1, 1, rows.length, 4).setValues(rows);
+    return out({ ok: true, convs: list });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  return ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
+}
+
+function out(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+</script>
+
+<!-- 編集画面 -->
+<div class="overlay" id="editor" hidden>
+  <div class="panel" role="dialog" aria-labelledby="edTitle">
+    <h2 id="edTitle">会話を編集</h2>
+    <div class="row">
+      <label class="field grow">タイトル（画面の上に表示されます）
+        <input type="text" id="fTitle" placeholder="例：好きなスポーツをたずねよう">
+      </label>
+    </div>
+    <div class="row">
+      <div class="person">
+        <h3>人物 A</h3>
+        <div class="row">
+          <label class="field grow">名前<input type="text" id="fNameA" placeholder="Ken"></label>
+          <label class="field">アイコン<input type="text" id="fIcoA" class="ico-input" maxlength="8"></label>
+          <label class="field">声
+            <select id="fVoiceA"><option value="m">男性</option><option value="f">女性</option></select>
+          </label>
+        </div>
+      </div>
+      <div class="person">
+        <h3>人物 B</h3>
+        <div class="row">
+          <label class="field grow">名前<input type="text" id="fNameB" placeholder="Emma"></label>
+          <label class="field">アイコン<input type="text" id="fIcoB" class="ico-input" maxlength="8"></label>
+          <label class="field">声
+            <select id="fVoiceB"><option value="m">男性</option><option value="f">女性</option></select>
+          </label>
+        </div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="field">右側（緑の吹き出し）に出す人
+        <div class="radios">
+          <label><input type="radio" name="fRight" value="A"> A</label>
+          <label><input type="radio" name="fRight" value="B"> B</label>
+          <label style="margin-left:12px"><input type="checkbox" id="fRightName"> 右側の人の名前も表示する</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="editwrap">
+      <div>
+        <label class="field">会話（1行に1メッセージ）
+          <textarea id="fScript" spellcheck="false"></textarea>
+        </label>
+        <div id="check"></div>
+      </div>
+      <div class="howto">
+        <h4>書き方</h4>
+        <code>A: Hello!</code> → Aのメッセージ<br>
+        <code>B: Hi! | やあ！</code> → <b>|</b> の後ろは日本語訳<br>
+        <code>B: I like [tennis].</code> → <b>[ ]</b> は穴あき
+        <ul>
+          <li>「A:」「B:」のかわりに名前（<code>Ken:</code>）でもOK</li>
+          <li>「：」「｜」「［ ］」の全角でもOK</li>
+          <li>訳は次の行に日本語だけで書いてもOK</li>
+          <li>同じ人が続けて話すときは、もう一度「A:」と書く</li>
+          <li>空いている行は無視されます</li>
+          <li>アイコンには絵文字が使えます（👦👧🧑‍🏫🐶 など）</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="cbtn danger" id="edDelete">🗑 この会話を削除</button>
+      <span class="spacer"></span>
+      <button class="cbtn" id="edCancel">キャンセル</button>
+      <button class="cbtn primary" id="edSave">保存して表示</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   やりとりモデル（メッセージ風）
+   - データはこの端末のブラウザ（localStorage）だけに保存
+   - 外部への通信はしない
+   ========================================================= */
+const STORE_KEY = "jh_chat_model_v1";
+const FONT_SIZES = [18, 22, 26, 32, 40, 48];
+
+const SAMPLES = [
+  {
+    id: "sample-sports", createdAt: 0, updatedAt: 0,
+    title: "好きなスポーツをたずねよう（中1）",
+    nameA: "Ken", icoA: "👦", voiceA: "m",
+    nameB: "Emma", icoB: "👧", voiceB: "f",
+    right: "A", rightName: true,
+    script:
+`A: Hi, Emma! | やあ、エマ！
+B: Hi, Ken. | こんにちは、ケン。
+A: Do you like sports? | スポーツは好き？
+B: Yes, [I do]. | うん、好きだよ。
+A: [What] sport do you like? | 何のスポーツが好き？
+B: I like tennis. How about you? | テニスが好き。あなたは？
+A: I like soccer. I play it every Sunday. | ぼくはサッカーが好き。毎週日曜日にしているよ。
+B: Cool! Let's play together sometime. | いいね！今度いっしょにやろうよ。
+A: Sure! 👍 | もちろん！`
+  },
+  {
+    id: "sample-weekend", createdAt: 1, updatedAt: 0,
+    title: "週末にしたこと（中2）",
+    nameA: "Tom", icoA: "🧑", voiceA: "m",
+    nameB: "Yuki", icoB: "👧", voiceB: "f",
+    right: "A", rightName: true,
+    script:
+`A: Hi, Yuki. How was your weekend? | やあ、ユキ。週末はどうだった？
+B: It was great! | 最高だったよ！
+A: What did you do? | 何をしたの？
+B: I [went] to the zoo with my family. | 家族と動物園に行ったよ。
+A: That's nice. What did you see? | いいね。何を見たの？
+B: I [saw] pandas. They were so cute! 🐼 | パンダを見たよ。すごくかわいかった！
+A: Sounds fun! | 楽しそう！`
+  }
+];
+
+/* ---------- 保存と読みこみ ---------- */
+let state = load();
+function load(){
+  let s = null;
+  try{ s = JSON.parse(localStorage.getItem(STORE_KEY)); }catch(e){}
+  if(!s || !Array.isArray(s.convs)) s = {convs: SAMPLES.map(c => ({...c})), currentId:null, prefs:{}};
+  s.prefs = Object.assign({speech:true, rate:0.9, trans:false, fs:26}, s.prefs);
+  s.sync = s.sync || null;       // {url, key}：同期の設定（この端末だけに保存）
+  ensureLive(s);
+  return s;
+}
+function save(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){}
+}
+function newId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+// 削除ずみ（deleted）をのぞいた会話。作った順にならべる（どの端末でも同じ順番になる）
+function liveConvs(s){
+  return (s || state).convs.filter(c => !c.deleted)
+    .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0) || String(a.title).localeCompare(String(b.title)));
+}
+// 会話が1つもなくならないようにする＋選んでいる会話を決める
+function ensureLive(s){
+  if(liveConvs(s).length === 0){
+    const t = Date.now();
+    SAMPLES.forEach((c, i) => s.convs.push({...c, id: newId(), createdAt: t + i, updatedAt: t}));
+  }
+  if(!liveConvs(s).some(c => c.id === s.currentId)) s.currentId = liveConvs(s)[0].id;
+}
+function cur(){ return state.convs.find(c => c.id === state.currentId && !c.deleted); }
+
+/* ---------- 会話テキストの読みとり ---------- */
+function splitTrans(s){
+  const i = s.search(/[|｜]/);
+  if(i < 0) return [s.trim(), ""];
+  return [s.slice(0,i).trim(), s.slice(i+1).trim()];
+}
+function isJapaneseOnly(s){
+  return /[぀-ヿ一-鿿]/.test(s) && !/[A-Za-z]{3,}/.test(s);
+}
+function parseScript(conv){
+  const msgs = [], warns = [];
+  const nA = (conv.nameA||"").trim().toLowerCase(), nB = (conv.nameB||"").trim().toLowerCase();
+  (conv.script||"").split(/\r?\n/).forEach((raw, ln) => {
+    const line = raw.trim();
+    if(!line) return;
+    let who = null, rest = line;
+    const m = line.match(/^([^:：]{1,24}?)\s*[:：]\s*(.*)$/);
+    if(m){
+      const key = m[1].trim().toLowerCase();
+      if(key === "a" || (nA && key === nA)) who = "A";
+      else if(key === "b" || (nB && key === nB)) who = "B";
+      if(who) rest = m[2];
+    }
+    if(who){
+      const [en, ja] = splitTrans(rest);
+      if(!en) { warns.push(`${ln+1}行目：英文がありません`); return; }
+      msgs.push({who, text:en, ja});
+    }else{
+      const last = msgs[msgs.length-1];
+      if(!last){ warns.push(`${ln+1}行目：「A:」か「B:」で始めてください`); return; }
+      if(isJapaneseOnly(line)){
+        const ja = line.replace(/^[(（]\s*(.*?)\s*[)）]$/, "$1");
+        last.ja = last.ja ? last.ja + "\n" + ja : ja;
+      }else{
+        const [en, ja] = splitTrans(line);
+        last.text += "\n" + en;
+        if(ja) last.ja = (last.ja ? last.ja + "\n" : "") + ja;
+      }
+    }
+  });
+  msgs.forEach((m, i) => {
+    const open = (m.text.match(/[\[［]/g)||[]).length, close = (m.text.match(/[\]］]/g)||[]).length;
+    if(open !== close) warns.push(`${i+1}番目のメッセージ：[ ] の数が合っていません`);
+  });
+  return {msgs, warns};
+}
+function tokens(text){
+  const out = [], re = /[\[［]([^\]］]+)[\]］]/g;
+  let last = 0, m, k = 0;
+  while((m = re.exec(text))){
+    if(m.index > last) out.push({t:"text", v:text.slice(last, m.index)});
+    out.push({t:"blank", v:m[1].trim(), k:k++});
+    last = re.lastIndex;
+  }
+  if(last < text.length) out.push({t:"text", v:text.slice(last)});
+  return out;
+}
+const esc = s => s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- 表示 ---------- */
+const $ = id => document.getElementById(id);
+const chat = $("chat");
+let msgs = [];          // いまの会話のメッセージ
+let shown = 0;          // 何個表示しているか
+let revealed = new Set(); // 開いた穴あき "メッセージ番号-穴番号"
+
+function openConv(){
+  const conv = cur();
+  msgs = parseScript(conv).msgs;
+  shown = 0; revealed = new Set();
+  stopSpeech();
+  setHeader();
+  pickVoices();
+  render(false);
+}
+function setHeader(){
+  const conv = cur();
+  const leftWho = conv.right === "A" ? "B" : "A";
+  $("headName").textContent = conv["name"+leftWho] || leftWho;
+  $("headIco").textContent = conv["ico"+leftWho] || "";
+}
+
+function render(animateLast){
+  const conv = cur();
+  let html = `<div class="pill">${esc(conv.title || "やりとり")}</div>`;
+  if(shown === 0){
+    html += `<div class="hint">画面をクリック／スペースキーで<br>会話がはじまります</div>`;
+  }
+  for(let i = 0; i < shown; i++){
+    const m = msgs[i];
+    const side = m.who === conv.right ? "right" : "left";
+    const first = i === 0 || msgs[i-1].who !== m.who;
+    const cls = ["msg", side, first ? "first" : "", (animateLast && i === shown-1) ? "new" : ""].join(" ");
+    const name = conv["name"+m.who] || m.who;
+    let inner = "";
+    tokens(m.text).forEach(tk => {
+      if(tk.t === "text") inner += esc(tk.v).replace(/\n/g, "<br>");
+      else {
+        const key = i + "-" + tk.k;
+        inner += `<span class="blank${revealed.has(key) ? " open" : ""}" data-key="${key}">${esc(tk.v)}</span>`;
+      }
+    });
+    if(m.ja) inner += `<div class="ja">${esc(m.ja).replace(/\n/g,"<br>")}</div>`;
+    const showName = first && (side === "left" || conv.rightName);
+    html += `<div class="${cls}" data-i="${i}">`
+      + (side === "left" ? `<div class="avatar${first ? "" : " ghost"}">${esc(conv["ico"+m.who] || "🙂")}</div>` : "")
+      + `<div class="mbody">${showName ? `<div class="name">${esc(name)}</div>` : ""}`
+      + `<div class="bubble">${inner}</div></div></div>`;
+  }
+  chat.innerHTML = html;
+  $("progress").textContent = shown >= msgs.length && msgs.length ? "おわり" : `${shown} / ${msgs.length}`;
+  $("btnNext").disabled = shown >= msgs.length;
+  $("btnPrev").disabled = shown === 0;
+  if(animateLast) chat.scrollTop = chat.scrollHeight;
+}
+
+function next(){
+  if(shown >= msgs.length) return;
+  shown++;
+  render(true);
+  if(state.prefs.speech) speak(shown-1);
+}
+function prev(){
+  if(shown === 0) return;
+  stopSpeech();
+  shown--;
+  render(false);
+  chat.scrollTop = chat.scrollHeight;
+}
+function reset(){ stopSpeech(); shown = 0; revealed = new Set(); render(false); }
+function showAll(){ stopSpeech(); shown = msgs.length; render(false); chat.scrollTop = chat.scrollHeight; }
+
+/* ---------- 読み上げ ---------- */
+const synth = window.speechSynthesis;
+const NOVELTY = /Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Grandma|Grandpa|Eddy|Flo|Reed|Rocko|Sandy|Shelley/i;
+const FEMALE = /Samantha|Allison|Ava|Susan|Victoria|Karen|Moira|Tessa|Fiona|Serena|Zira|Aria|Jenny|Michelle|Libby|Sonia|Natasha|Nicky|\bFemale\b|Google US English/i;
+const MALE = /Daniel|Alex|Aaron|Fred|Oliver|Arthur|Rishi|David|Mark|Guy|Ryan|Christopher|Eric|Evan|Nathan|\bMale\b/i;
+let voiceSet = {A:null, B:null};
+
+function englishVoices(){
+  if(!synth) return [];
+  const usFirst = v => (/en[-_]US/i.test(v.lang) ? 0 : 1);
+  return synth.getVoices()
+    .filter(v => /^en([-_]|$)/i.test(v.lang) && !NOVELTY.test(v.name))
+    .sort((a,b) => usFirst(a) - usFirst(b));
+}
+function candidates(gender){
+  const vs = englishVoices();
+  const want = gender === "f" ? FEMALE : MALE, not = gender === "f" ? MALE : FEMALE;
+  return vs.filter(v => want.test(v.name) && !not.test(v.name));
+}
+function pickVoices(){
+  const conv = cur(); if(!conv) return;
+  const all = englishVoices();
+  const make = (gender, skip) => {
+    const c = candidates(gender).filter(v => v !== skip);
+    if(c.length) return {voice:c[0], pitch:1};
+    return {voice: all[0] || null, pitch: gender === "f" ? 1.25 : 0.8};
+  };
+  voiceSet.A = make(conv.voiceA);
+  voiceSet.B = make(conv.voiceB, voiceSet.A.voice);
+  if(voiceSet.A.voice === voiceSet.B.voice && voiceSet.A.pitch === voiceSet.B.pitch){
+    voiceSet.B.pitch = voiceSet.A.pitch * 1.2;
+  }
+}
+if(synth) synth.onvoiceschanged = pickVoices;
+
+function speechText(i){
+  return tokens(msgs[i].text).map(tk => {
+    if(tk.t === "text") return tk.v;
+    const open = revealed.has(i + "-" + tk.k) || document.body.classList.contains("show-ans");
+    return open ? tk.v : " ... ";
+  }).join("")
+    .replace(/\p{Extended_Pictographic}|️|‍/gu, "")
+    .replace(/\s+/g, " ").trim();
+}
+let speakTimer = null;
+function speak(i){
+  if(!synth || !msgs[i]) return;
+  stopSpeech();
+  const text = speechText(i);
+  if(!text) return;
+  speakTimer = setTimeout(() => {
+    const v = voiceSet[msgs[i].who] || {voice:null, pitch:1};
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = v.voice ? v.voice.lang : "en-US";
+    if(v.voice) u.voice = v.voice;
+    u.pitch = v.pitch; u.rate = Number(state.prefs.rate) || 0.9;
+    const bub = chat.querySelector(`.msg[data-i="${i}"] .bubble`);
+    u.onstart = () => bub && bub.classList.add("speaking");
+    u.onend = u.onerror = () => bub && bub.classList.remove("speaking");
+    synth.speak(u);
+  }, 60);
+}
+function stopSpeech(){
+  clearTimeout(speakTimer);
+  if(synth) synth.cancel();
+  chat.querySelectorAll(".speaking").forEach(b => b.classList.remove("speaking"));
+}
+
+/* ---------- クリックとキー操作 ---------- */
+chat.addEventListener("click", e => {
+  const blank = e.target.closest(".blank");
+  if(blank){
+    const key = blank.dataset.key;
+    if(revealed.has(key)){ revealed.delete(key); blank.classList.remove("open"); }
+    else{
+      revealed.add(key); blank.classList.add("open");
+      if(state.prefs.speech) speak(Number(key.split("-")[0]));
+    }
+    return;
+  }
+  const msg = e.target.closest(".msg");
+  if(msg && e.target.closest(".bubble")){ speak(Number(msg.dataset.i)); return; }
+  next();
+});
+
+document.addEventListener("keydown", e => {
+  if(!$("editor").hidden) { if(e.key === "Escape") closeEditor(); return; }
+  if(!$("syncPanel").hidden) { if(e.key === "Escape") closeSyncPanel(); return; }
+  if(e.target.matches("input,textarea,select")) return;
+  const k = e.key;
+  if([" ", "Enter", "ArrowRight", "ArrowDown", "PageDown"].includes(k)){ e.preventDefault(); next(); }
+  else if(["ArrowLeft", "ArrowUp", "PageUp", "Backspace"].includes(k)){ e.preventDefault(); prev(); }
+  else if(k === "Home"){ e.preventDefault(); reset(); }
+  else if(k === "End"){ e.preventDefault(); showAll(); }
+});
+
+// ボタンを押したあとフォーカスを外す（スペースキーで二重に動かないように）
+function onBtn(id, fn){ $(id).addEventListener("click", e => { e.currentTarget.blur(); fn(); }); }
+onBtn("btnNext", next);
+onBtn("btnPrev", prev);
+onBtn("btnReset", reset);
+onBtn("btnAll", showAll);
+
+/* ---------- ツールバー ---------- */
+function applyPrefs(){
+  const p = state.prefs;
+  $("tgSpeech").setAttribute("aria-pressed", String(!!p.speech));
+  $("tgTrans").setAttribute("aria-pressed", String(!!p.trans));
+  document.body.classList.toggle("no-trans", !p.trans);
+  $("rateSel").value = String(p.rate);
+  document.documentElement.style.setProperty("--fs", p.fs + "px");
+}
+onBtn("tgSpeech", () => { state.prefs.speech = !state.prefs.speech; if(!state.prefs.speech) stopSpeech(); save(); applyPrefs(); });
+onBtn("tgTrans", () => { state.prefs.trans = !state.prefs.trans; save(); applyPrefs(); });
+onBtn("tgAns", () => {
+  const on = !document.body.classList.contains("show-ans");
+  document.body.classList.toggle("show-ans", on);
+  $("tgAns").setAttribute("aria-pressed", String(on));
+});
+$("rateSel").addEventListener("change", e => { state.prefs.rate = Number(e.target.value); save(); e.target.blur(); });
+function changeFont(d){
+  const i = FONT_SIZES.indexOf(state.prefs.fs);
+  const ni = Math.max(0, Math.min(FONT_SIZES.length-1, (i < 0 ? 2 : i) + d));
+  state.prefs.fs = FONT_SIZES[ni]; save(); applyPrefs();
+  chat.scrollTop = chat.scrollHeight;
+}
+onBtn("fontDown", () => changeFont(-1));
+onBtn("fontUp", () => changeFont(1));
+if(document.fullscreenEnabled){
+  onBtn("btnFull", () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
+}else{
+  $("btnFull").hidden = true;
+}
+
+function fillSelect(){
+  const sel = $("convSelect");
+  sel.innerHTML = liveConvs().map(c => `<option value="${c.id}">${esc(c.title || "（タイトルなし）")}</option>`).join("");
+  sel.value = state.currentId;
+}
+$("convSelect").addEventListener("change", e => {
+  state.currentId = e.target.value; save(); e.target.blur(); openConv();
+});
+
+/* ---------- 編集画面 ---------- */
+let draft = null, draftIsNew = false;
+function openEditor(conv, isNew){
+  draft = {...conv}; draftIsNew = isNew;
+  $("edTitle").textContent = isNew ? "新しい会話をつくる" : "会話を編集";
+  $("fTitle").value = draft.title || "";
+  $("fNameA").value = draft.nameA || ""; $("fIcoA").value = draft.icoA || ""; $("fVoiceA").value = draft.voiceA || "m";
+  $("fNameB").value = draft.nameB || ""; $("fIcoB").value = draft.icoB || ""; $("fVoiceB").value = draft.voiceB || "f";
+  document.querySelector(`input[name=fRight][value="${draft.right === "B" ? "B" : "A"}"]`).checked = true;
+  $("fRightName").checked = draft.rightName !== false;
+  $("fScript").value = draft.script || "";
+  $("edDelete").hidden = isNew;
+  stopSpeech();
+  $("editor").hidden = false;
+  updateCheck();
+  $("fScript").focus();
+}
+function readForm(){
+  return {
+    ...draft,
+    title: $("fTitle").value.trim(),
+    nameA: $("fNameA").value.trim(), icoA: $("fIcoA").value.trim(), voiceA: $("fVoiceA").value,
+    nameB: $("fNameB").value.trim(), icoB: $("fIcoB").value.trim(), voiceB: $("fVoiceB").value,
+    right: document.querySelector("input[name=fRight]:checked").value,
+    rightName: $("fRightName").checked,
+    script: $("fScript").value
+  };
+}
+function updateCheck(){
+  const {msgs, warns} = parseScript(readForm());
+  let h = msgs.length ? `<span class="ok">✔ ${msgs.length}個のメッセージ</span>` : `<span class="warn">メッセージがまだありません</span>`;
+  const nBlank = msgs.reduce((n, m) => n + tokens(m.text).filter(t => t.t === "blank").length, 0);
+  const nJa = msgs.filter(m => m.ja).length;
+  if(msgs.length) h += `　（穴あき ${nBlank}か所・訳つき ${nJa}個）`;
+  if(warns.length) h += "<br>" + warns.map(w => `<span class="warn">⚠ ${esc(w)}</span>`).join("<br>");
+  $("check").innerHTML = h;
+}
+["fScript","fNameA","fNameB"].forEach(id => $(id).addEventListener("input", updateCheck));
+function closeEditor(){ $("editor").hidden = true; draft = null; }
+
+onBtn("btnEdit", () => openEditor(cur(), false));
+onBtn("btnNew", () => {
+  const t = Date.now();
+  openEditor({
+    id: newId(), createdAt: t, updatedAt: t,
+    title: "", nameA: "A", icoA: "👦", voiceA: "m", nameB: "B", icoB: "👧", voiceB: "f",
+    right: "A", rightName: true, script: "A: \nB: "
+  }, true);
+});
+onBtn("edCancel", closeEditor);
+onBtn("edSave", () => {
+  const c = readForm();
+  if(!c.title) c.title = "やりとり";
+  delete c.deleted;
+  c.updatedAt = Date.now();
+  const i = state.convs.findIndex(x => x.id === c.id);
+  if(i < 0) state.convs.push(c); else state.convs[i] = c;
+  state.currentId = c.id;
+  save(); fillSelect(); closeEditor(); openConv();
+  sync();
+});
+onBtn("edDelete", () => {
+  const c = cur();
+  if(liveConvs().length <= 1){ alert("最後の1つの会話は削除できません。先に新しい会話を作ってください。"); return; }
+  const msg = state.sync
+    ? `「${c.title}」を削除します。同期しているほかの端末からも消えます。元にもどせません。よろしいですか？`
+    : `「${c.title}」を削除します。元にもどせません。よろしいですか？`;
+  if(!confirm(msg)) return;
+  // ほかの端末にも「削除した」ことを伝えるため、しるしだけ残す
+  state.convs[state.convs.findIndex(x => x.id === c.id)] = {id: c.id, deleted: true, updatedAt: Date.now()};
+  ensureLive(state);
+  save(); fillSelect(); closeEditor(); openConv();
+  sync();
+});
+$("editor").addEventListener("click", e => { if(e.target === $("editor")) closeEditor(); });
+
+/* ---------- 同期（Googleスプレッドシート） ---------- */
+let syncBusy = false, syncQueued = false, lastSync = null, syncErr = "";
+const hhmm = d => d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0");
+
+function setSyncLabel(){
+  const b = $("btnSync");
+  if(!state.sync){ b.textContent = "☁️ 同期"; b.className = "tbtn"; }
+  else if(syncBusy){ b.textContent = "☁️ 同期中…"; b.className = "tbtn"; }
+  else if(syncErr){ b.textContent = "⚠️ 同期できません"; b.className = "tbtn sync-err"; }
+  else { b.textContent = lastSync ? `☁️ 同期 ${hhmm(lastSync)}` : "☁️ 同期"; b.className = "tbtn sync-ok"; }
+}
+
+async function sync(){
+  if(!state.sync || !state.sync.url) return;
+  if(syncBusy){ syncQueued = true; return; }
+  syncBusy = true; setSyncLabel(); updateSyncPanel();
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 25000);
+  try{
+    const res = await fetch(state.sync.url, {
+      method: "POST",
+      headers: {"Content-Type": "text/plain;charset=utf-8"},   // Apps Script はこの形で送る
+      body: JSON.stringify({key: state.sync.key, convs: state.convs}),
+      signal: ctrl.signal
+    });
+    let data;
+    try{ data = await res.json(); }catch(e){ throw new Error("not_json"); }
+    if(!data.ok) throw new Error(data.error || "error");
+    applyServer(data.convs || []);
+    syncErr = ""; lastSync = new Date();
+  }catch(e){
+    syncErr = e.message === "wrong_key" ? "合言葉がスプレッドシートのコードと合っていません。"
+            : e.name === "AbortError" ? "時間内に返事がありませんでした。通信状態を確かめてください。"
+            : e.message === "not_json" ? "同期URLがちがうようです（「/exec」で終わるウェブアプリのURLか確かめてください）。"
+            : "つながりませんでした。インターネット接続と同期URLを確かめてください。";
+  }finally{
+    clearTimeout(timer);
+    syncBusy = false; setSyncLabel(); updateSyncPanel();
+    if(syncQueued){ syncQueued = false; sync(); }
+  }
+}
+
+// スプレッドシートから返ってきた会話と、この端末の会話をあわせる（新しいほうを残す）
+function applyServer(list){
+  const before = cur();
+  const beforeJson = JSON.stringify(before || null);
+  const map = new Map(state.convs.map(c => [c.id, c]));
+  list.forEach(c => {
+    if(!c || !c.id) return;
+    const old = map.get(c.id);
+    if(!old || (c.updatedAt || 0) > (old.updatedAt || 0)) map.set(c.id, c);
+  });
+  state.convs = [...map.values()];
+  ensureLive(state);
+  save(); fillSelect();
+  const now = cur();
+  if(!before || before.id !== now.id) openConv();               // 見ていた会話が消えた
+  else if(JSON.stringify(now) !== beforeJson) refreshConv();    // 見ていた会話が書きかわった
+}
+// 表示している位置はそのままで、会話の中身だけ新しくする
+function refreshConv(){
+  const keep = shown;
+  msgs = parseScript(cur()).msgs;
+  shown = Math.min(keep, msgs.length);
+  setHeader(); pickVoices(); render(false);
+}
+
+/* 同期の設定画面 */
+function setupLink(){
+  if(!state.sync) return "";
+  return location.href.split("#")[0] + "#setup=" + encodeURIComponent(JSON.stringify({u: state.sync.url, k: state.sync.key}));
+}
+function decodeSetup(text){
+  const m = String(text).match(/#setup=(.+)$/);
+  if(!m) return null;
+  try{
+    const o = JSON.parse(decodeURIComponent(m[1]));
+    return o && o.u ? {url: o.u, key: o.k || ""} : null;
+  }catch(e){ return null; }
+}
+function updateSyncPanel(){
+  if($("syncPanel").hidden) return;
+  const box = $("syncStatus");
+  if(!state.sync){ box.className = "status-box"; box.textContent = "まだ同期していません（会話はこの端末の中だけに保存されています）"; }
+  else if(syncBusy){ box.className = "status-box"; box.textContent = "同期しています…"; }
+  else if(syncErr){ box.className = "status-box err"; box.textContent = "⚠ 同期できませんでした：" + syncErr; }
+  else { box.className = "status-box ok"; box.textContent = "✔ 同期できています" + (lastSync ? `（最後に同期した時刻 ${hhmm(lastSync)}）` : ""); }
+  $("sShare").hidden = !state.sync;
+  $("sOff").hidden = !state.sync;
+  $("sLink").value = setupLink();
+  $("sLinkNote").textContent = location.protocol === "file:"
+    ? "※ いまはパソコンの中のファイルとして開いているため、このリンクはほかの端末では開けません。GitHub Pages のURLで開いたときに使ってください。" : "";
+}
+function openSyncPanel(){
+  $("sUrl").value = state.sync ? state.sync.url : "";
+  $("sKey").value = state.sync ? state.sync.key : "";
+  $("gasCode").value = $("gasSrc").textContent.trim();
+  $("sGuide").open = !state.sync;
+  $("syncPanel").hidden = false;
+  updateSyncPanel();
+}
+function closeSyncPanel(){ $("syncPanel").hidden = true; }
+async function copyText(inputEl, btn){
+  const text = inputEl.value;
+  try{ await navigator.clipboard.writeText(text); }
+  catch(e){ inputEl.select(); document.execCommand("copy"); }
+  const old = btn.textContent; btn.textContent = "✔ コピーしました";
+  setTimeout(() => btn.textContent = old, 1500);
+}
+
+onBtn("btnSync", openSyncPanel);
+onBtn("sClose", closeSyncPanel);
+onBtn("sSave", () => {
+  let url = $("sUrl").value.trim(), key = $("sKey").value.trim();
+  const fromLink = decodeSetup(url);              // 設定リンクが貼りつけられたとき
+  if(fromLink){ url = fromLink.url; key = fromLink.key; $("sUrl").value = url; $("sKey").value = key; }
+  if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(url)){
+    alert("同期URLは「https://script.google.com/macros/s/……/exec」の形のURLを貼りつけてください。"); return;
+  }
+  if(!key){ alert("合言葉を入れてください。"); return; }
+  state.sync = {url, key}; syncErr = ""; lastSync = null;
+  save(); setSyncLabel(); updateSyncPanel();
+  sync();
+});
+onBtn("sOff", () => {
+  if(!confirm("この端末の同期をやめます。会話はこの端末に残り、スプレッドシートのデータも消えません。よろしいですか？")) return;
+  state.sync = null; syncErr = ""; lastSync = null;
+  save(); setSyncLabel(); openSyncPanel();
+});
+onBtn("sCopyLink", () => copyText($("sLink"), $("sCopyLink")));
+onBtn("sCopyCode", () => copyText($("gasCode"), $("sCopyCode")));
+$("syncPanel").addEventListener("click", e => { if(e.target === $("syncPanel")) closeSyncPanel(); });
+
+// 設定リンクで開かれたとき
+function checkSetupLink(){
+  const cfg = decodeSetup(location.hash);
+  if(!cfg) return;
+  history.replaceState(null, "", location.href.split("#")[0]);
+  if(!confirm("この端末で同期を始めますか？\n（同じ会話がほかの端末と共有されます）")) return;
+  state.sync = cfg; save(); setSyncLabel();
+}
+
+// 画面にもどってきたとき・ネットにつながったとき・2分ごとに同期
+document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") sync(); });
+window.addEventListener("online", sync);
+setInterval(() => { if(document.visibilityState === "visible") sync(); }, 120000);
+
+/* ---------- はじめ ---------- */
+// 「← ポータル」は、ポータルの apps フォルダの中に置いたときだけ表示する
+if(!/\/apps\/[^/]*$/.test(location.pathname)) document.querySelector(".toolbar a.home").hidden = true;
+applyPrefs();
+checkSetupLink();
+fillSelect();
+openConv();
+setSyncLabel();
+sync();
+</script>
+</body>
+</html>
