@@ -27,25 +27,51 @@ button{cursor:pointer}
 
 /* ===== 上のツールバー ===== */
 .toolbar{
-  flex:none;display:flex;flex-wrap:wrap;gap:6px;align-items:center;
-  padding:8px 12px;background:#fff;border-bottom:1px solid #dde3ea;
+  flex:none;display:flex;flex-wrap:wrap;gap:5px;align-items:center;position:relative;z-index:5;
+  padding:5px 8px;background:#fff;border-bottom:1px solid #dde3ea;
 }
-.toolbar a.home{color:#5a6b80;text-decoration:none;font-size:.9rem;margin-right:4px;white-space:nowrap}
 .toolbar select{
-  min-height:40px;max-width:min(42vw,360px);padding:4px 8px;border:1px solid #c8d1dc;border-radius:8px;background:#fff;font-weight:700;
+  min-height:34px;max-width:min(40vw,320px);padding:2px 6px;border:1px solid #c8d1dc;border-radius:8px;background:#fff;font-weight:700;font-size:.9rem;
 }
 .tbtn{
-  min-height:40px;padding:4px 12px;border:1px solid #c8d1dc;border-radius:8px;background:#fff;color:var(--ink);
-  font-weight:700;white-space:nowrap;
+  min-height:34px;padding:2px 11px;border:1px solid #c8d1dc;border-radius:8px;background:#fff;color:var(--ink);
+  font-weight:700;font-size:.9rem;white-space:nowrap;
 }
 .tbtn:hover{background:#f4f7fa}
+.tbtn:disabled{opacity:.4;cursor:default}
+.tbtn.primary{background:var(--accent);border-color:var(--accent);color:#fff;padding:2px 18px}
+.tbtn.primary:hover{background:#05904f}
 .tbtn.toggle[aria-pressed="true"]{background:#e3f7ea;border-color:var(--accent);color:#04673a}
+.iconbtn{padding:2px 7px;display:inline-grid;place-items:center;font-size:1.05rem}
 .spacer{flex:1}
-.group{display:flex;gap:4px;align-items:center}
-.sep{width:1px;height:26px;background:#dde3ea;margin:0 4px}
+.sep{width:1px;height:22px;background:#dde3ea;margin:0 2px}
+#progress{min-width:52px;text-align:center;font-weight:800;font-size:.85rem;color:#5a6b80}
+
+/* メニュー */
+.menu{
+  position:fixed;top:46px;left:8px;z-index:15;width:min(340px,calc(100vw - 16px));
+  background:#fff;border:1px solid #dde3ea;border-radius:12px;padding:10px 12px 12px;
+  box-shadow:0 10px 30px rgba(20,35,60,.22);
+}
+.menu[hidden]{display:none}
+.mrow{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.mrow select{min-height:34px;padding:2px 6px;border:1px solid #c8d1dc;border-radius:8px;background:#fff;font-weight:700;font-size:.9rem}
+.mlabel{font-size:.75rem;font-weight:800;color:#6a7686;margin:4px 0 4px}
+.mnote{font-size:.75rem;color:#6a7686;line-height:1.6;margin:6px 0 6px}
+.menu a.home{font-size:.85rem;color:#3a5a80;text-decoration:none}
+.mver{margin:6px 0 0;font-size:.72rem;color:#9aa5b3;text-align:right}
+
+/* バーをかくしたとき */
+body.bar-hidden .toolbar{display:none}
+.showbar{
+  position:fixed;top:8px;right:8px;z-index:6;width:36px;height:36px;border-radius:50%;
+  border:none;background:rgba(38,50,74,.35);color:#fff;display:grid;place-items:center;font-size:1.05rem;cursor:pointer;
+}
+.showbar:hover{background:rgba(38,50,74,.7)}
+.showbar[hidden]{display:none}
 
 /* ===== トーク画面 ===== */
-main{flex:1;min-height:0;display:flex;justify-content:center;padding:10px}
+main{flex:1;min-height:0;display:flex;justify-content:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
 .phone{
   width:100%;max-width:calc(var(--fs) * 30);
   display:flex;flex-direction:column;border-radius:18px;overflow:hidden;
@@ -57,7 +83,7 @@ main{flex:1;min-height:0;display:flex;justify-content:center;padding:10px}
   font-size:calc(var(--fs) * .8);font-weight:700;
 }
 .phone-head .back{font-size:1.4em;line-height:1;opacity:.8}
-.phone-head .h-ico{font-size:1.1em}
+.phone-head .avatar{width:1.5em;height:1.5em;font-size:1em}
 .chat{
   flex:1;overflow-y:auto;font-size:var(--fs);
   padding:.4em .6em 1.4em;cursor:pointer;
@@ -81,6 +107,11 @@ main{flex:1;min-height:0;display:flex;justify-content:center;padding:10px}
   display:grid;place-items:center;font-size:1em;line-height:1;overflow:hidden;
 }
 .avatar.ghost{visibility:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.avatar .ltr{font-size:.75em;font-weight:800}
+.avatar.who-A{background:#dbe7f7;color:#2b4a7a}
+.avatar.who-B{background:#f8dfe8;color:#8a3456}
+.avatar.has-img{background:#fff}
 .mbody{max-width:78%;display:flex;flex-direction:column;align-items:flex-start}
 .right .mbody{align-items:flex-end}
 .name{font-size:.55em;color:#1d2a44;opacity:.8;margin:0 .3em .15em;font-weight:700}
@@ -98,6 +129,17 @@ main{flex:1;min-height:0;display:flex;justify-content:center;padding:10px}
 .first.left .bubble::before{left:-.42em;background:linear-gradient(to bottom left,var(--you) 50%,transparent 51%)}
 .first.right .bubble::before{right:-.42em;background:linear-gradient(to bottom right,var(--me) 50%,transparent 51%)}
 .bubble.speaking{outline:.12em solid rgba(255,200,0,.9)}
+/* 吹き出しの横の読み上げボタン */
+.brow{display:flex;align-items:flex-end;gap:.3em}
+.right .brow{flex-direction:row-reverse}
+.say{
+  flex:none;width:2.1em;height:2.1em;border-radius:50%;border:none;padding:0;
+  display:grid;place-items:center;font-size:.6em;line-height:1;color:#46566b;
+  background:rgba(255,255,255,.7);box-shadow:0 1px 2px rgba(0,0,0,.12);cursor:pointer;
+}
+.ico{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.say:hover{background:#fff}
+body.speech-off .say,body.speech-off #rateSel{display:none}
 .ja{
   font-size:.6em;color:#4a5566;line-height:1.5;
   border-top:1px dashed rgba(0,0,0,.25);margin-top:.35em;padding-top:.25em;
@@ -113,18 +155,13 @@ body.no-trans .ja{display:none}
 .right .blank{background:rgba(255,255,255,.55)}
 .blank.open,body.show-ans .blank{color:#c0262d;font-weight:800;background:#fff59d}
 
-/* ===== 下の操作ボタン ===== */
-.controls{
-  flex:none;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;
-  padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #dde3ea;
-}
+/* ===== パネルの中のボタン ===== */
 .cbtn{
-  min-height:48px;min-width:64px;padding:6px 16px;border:1px solid #c8d1dc;border-radius:10px;
+  min-height:44px;min-width:64px;padding:6px 16px;border:1px solid #c8d1dc;border-radius:10px;
   background:#fff;color:var(--ink);font-weight:800;font-size:1rem;
 }
-.cbtn.primary{background:var(--accent);border-color:var(--accent);color:#fff;min-width:140px;font-size:1.1rem}
+.cbtn.primary{background:var(--accent);border-color:var(--accent);color:#fff;min-width:140px;font-size:1.05rem}
 .cbtn:disabled{opacity:.4;cursor:default}
-#progress{min-width:84px;text-align:center;font-weight:800;color:#5a6b80}
 
 /* ===== 編集画面 ===== */
 .overlay{
@@ -169,6 +206,14 @@ textarea{
 /* ===== 同期 ===== */
 .tbtn.sync-ok{border-color:#8ec9a6;color:#04673a}
 .tbtn.sync-err{border-color:#e8b4b0;color:#b3261e;background:#fff5f4}
+.dot{display:inline-block;width:.55em;height:.55em;border-radius:50%;margin-right:.4em;vertical-align:.08em;background:#b8c2cf}
+.sync-ok .dot{background:#1fae5b}
+.sync-err .dot{background:#d93025}
+/* 編集画面のアイコン選び */
+.icopick{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.icopick .avatar{width:44px;height:44px;font-size:22px}
+.mini{min-height:36px;padding:2px 10px;border:1px solid #c8d1dc;border-radius:8px;background:#fff;font-size:.85rem;font-weight:700;color:var(--ink)}
+.mini:hover{background:#f4f7fa}
 .lead{margin:0 0 12px;font-size:.92rem;line-height:1.7;color:#3a4a60}
 .status-box{border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:.92rem;font-weight:700;line-height:1.6;background:#f4f7fa;color:#4a5566}
 .status-box.ok{background:#e3f7ea;color:#04673a}
@@ -188,49 +233,73 @@ textarea{
 </head>
 <body>
 
-<header class="toolbar">
-  <a class="home" href="../index.html">← ポータル</a>
+<header class="toolbar" id="toolbar">
+  <button class="tbtn iconbtn" id="btnMenu" aria-label="メニュー" aria-expanded="false" aria-controls="menu">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
   <select id="convSelect" aria-label="会話をえらぶ"></select>
-  <button class="tbtn" id="btnEdit">✏️ 編集</button>
-  <button class="tbtn" id="btnNew">＋ 新規</button>
-  <button class="tbtn" id="btnSync">☁️ 同期</button>
   <span class="spacer"></span>
-  <div class="group">
-    <button class="tbtn toggle" id="tgSpeech" aria-pressed="true">🔊 音声</button>
+  <span id="progress">0 / 0</span>
+  <button class="tbtn" id="btnPrev">戻る</button>
+  <button class="tbtn primary" id="btnNext">次へ</button>
+  <span class="sep"></span>
+  <button class="tbtn toggle" id="tgTrans" aria-pressed="false">訳</button>
+  <button class="tbtn toggle" id="tgAns" aria-pressed="false">答え</button>
+  <button class="tbtn iconbtn" id="btnHideBar" aria-label="バーをかくす" title="バーをかくす（Hキー）">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
+  </button>
+</header>
+
+<!-- メニュー（ふだんは折りたたみ） -->
+<div class="menu" id="menu" hidden>
+  <div class="mrow">
+    <button class="tbtn" id="btnEdit">編集</button>
+    <button class="tbtn" id="btnNew">新規作成</button>
+    <button class="tbtn" id="btnSync"><span class="dot"></span>同期</button>
+  </div>
+  <div class="mrow">
+    <button class="tbtn" id="btnReset">最初から</button>
+    <button class="tbtn" id="btnAll">全部表示</button>
+  </div>
+  <div class="mlabel">音声</div>
+  <div class="mrow">
+    <select id="speechMode" aria-label="音声の出し方">
+      <option value="auto">自動で読む</option>
+      <option value="tap">押したら読む</option>
+      <option value="off">なし</option>
+    </select>
     <select id="rateSel" aria-label="読み上げの速さ">
       <option value="0.7">ゆっくり</option>
       <option value="0.9">ふつう</option>
     </select>
   </div>
-  <button class="tbtn toggle" id="tgTrans" aria-pressed="false">訳</button>
-  <button class="tbtn toggle" id="tgAns" aria-pressed="false">答え</button>
-  <span class="sep"></span>
-  <div class="group">
-    <button class="tbtn" id="fontDown" aria-label="文字を小さく">A−</button>
-    <button class="tbtn" id="fontUp" aria-label="文字を大きく">A＋</button>
+  <div class="mlabel">文字の大きさ・画面</div>
+  <div class="mrow">
+    <button class="tbtn keep" id="fontDown" aria-label="文字を小さく">A−</button>
+    <button class="tbtn keep" id="fontUp" aria-label="文字を大きく">A＋</button>
+    <button class="tbtn" id="btnFull">全画面</button>
   </div>
-  <button class="tbtn" id="btnFull" title="全画面">⛶ 全画面</button>
-</header>
+  <p class="mnote">キー操作：スペース／→＝次へ　←＝戻る　S＝読み上げ　H＝バーをかくす</p>
+  <a class="home" href="../index.html">← ポータルにもどる</a>
+  <p class="mver">やりとりモデル v2.0</p>
+</div>
+
+<!-- バーをかくしているときだけ出る小さなボタン -->
+<button class="showbar" id="btnShowBar" aria-label="バーを表示" title="バーを表示（Hキー）" hidden>
+  <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+</button>
 
 <main>
   <div class="phone">
-    <div class="phone-head"><span class="back">‹</span><span class="h-ico" id="headIco"></span><span id="headName"></span></div>
+    <div class="phone-head"><span class="back">‹</span><span class="avatar" id="headIco"></span><span id="headName"></span></div>
     <div class="chat" id="chat"></div>
   </div>
 </main>
 
-<footer class="controls">
-  <button class="cbtn" id="btnReset">⟲ 最初から</button>
-  <button class="cbtn" id="btnPrev">◀ 戻る</button>
-  <span id="progress">0 / 0</span>
-  <button class="cbtn primary" id="btnNext">次へ ▶</button>
-  <button class="cbtn" id="btnAll">全部表示</button>
-</footer>
-
 <!-- 同期の設定画面 -->
 <div class="overlay" id="syncPanel" hidden>
   <div class="panel" role="dialog" aria-labelledby="syncTitle">
-    <h2 id="syncTitle">☁️ 同期の設定</h2>
+    <h2 id="syncTitle">同期の設定</h2>
     <p class="lead">同期を使うと、Mac・iPad など、いくつもの端末で同じ会話を使えます。会話は<b>先生ご自身のGoogleスプレッドシート</b>に保存されます。</p>
     <div class="status-box" id="syncStatus"></div>
     <div class="row">
@@ -251,7 +320,7 @@ textarea{
     </div>
 
     <section class="box" id="sShare">
-      <h3>📱 ほかの端末（iPadなど）も同じ設定にする</h3>
+      <h3>ほかの端末（iPadなど）も同じ設定にする</h3>
       <p>下の「設定リンク」をコピーして、AirDrop やメールで iPad に送り、iPad で開くだけで設定できます。<br>
       ホーム画面に追加したアイコンから使う場合は、そのアプリの同期URLの欄に設定リンクを貼りつけて「保存して同期」を押してください。</p>
       <div class="copyrow"><input type="text" id="sLink" readonly><button class="cbtn" id="sCopyLink">コピー</button></div>
@@ -259,13 +328,13 @@ textarea{
     </section>
 
     <details class="box" id="sGuide">
-      <summary>🛠 はじめての準備（最初に1回だけ・パソコンで）</summary>
+      <summary>はじめての準備（最初に1回だけ・パソコンで）</summary>
       <ol>
         <li>Googleドライブで、新しい<b>Googleスプレッドシート</b>を作ります（名前の例：やりとりモデル同期）。</li>
         <li>スプレッドシートのメニューの <b class="ui">拡張機能</b> →<b class="ui">Apps Script</b> を開きます。</li>
         <li>最初から書いてある文字を全部消して、下の「コードをコピー」で写したコードを貼りつけます。</li>
         <li>2行目の <code>ここに合言葉</code> を、自分で決めた合言葉に書きかえます（" " は消さない）。</li>
-        <li>💾（保存）ボタンを押します。</li>
+        <li>保存ボタン（フロッピーディスクの形）を押します。</li>
         <li>右上の <b class="ui">デプロイ</b> →<b class="ui">新しいデプロイ</b> → 歯車マーク →<b class="ui">ウェブアプリ</b> を選びます。</li>
         <li>「次のユーザーとして実行」は<b>自分</b>、「アクセスできるユーザー」は<b>全員</b>にして、<b class="ui">デプロイ</b> を押します。</li>
         <li>「アクセスを承認」→ 自分のアカウントを選ぶ →「詳細」→「（安全ではないページ）に移動」→「許可」と進みます。<br><span class="note">※ 自分で作ったコードなので、この警告が出ても問題ありません。</span></li>
@@ -342,7 +411,15 @@ function out(obj) {
         <h3>人物 A</h3>
         <div class="row">
           <label class="field grow">名前<input type="text" id="fNameA" placeholder="Ken"></label>
-          <label class="field">アイコン<input type="text" id="fIcoA" class="ico-input" maxlength="8"></label>
+          <div class="field">アイコン
+            <div class="icopick">
+              <span class="avatar" id="pvA"></span>
+              <button type="button" class="mini" data-who="A" data-act="preset">見本の画像</button>
+              <button type="button" class="mini" data-who="A" data-act="file">画像をえらぶ</button>
+              <button type="button" class="mini" data-who="A" data-act="letter">頭文字</button>
+              <input type="file" accept="image/*" id="fileA" hidden>
+            </div>
+          </div>
           <label class="field">声
             <select id="fVoiceA"><option value="m">男性</option><option value="f">女性</option></select>
           </label>
@@ -352,7 +429,15 @@ function out(obj) {
         <h3>人物 B</h3>
         <div class="row">
           <label class="field grow">名前<input type="text" id="fNameB" placeholder="Emma"></label>
-          <label class="field">アイコン<input type="text" id="fIcoB" class="ico-input" maxlength="8"></label>
+          <div class="field">アイコン
+            <div class="icopick">
+              <span class="avatar" id="pvB"></span>
+              <button type="button" class="mini" data-who="B" data-act="preset">見本の画像</button>
+              <button type="button" class="mini" data-who="B" data-act="file">画像をえらぶ</button>
+              <button type="button" class="mini" data-who="B" data-act="letter">頭文字</button>
+              <input type="file" accept="image/*" id="fileB" hidden>
+            </div>
+          </div>
           <label class="field">声
             <select id="fVoiceB"><option value="m">男性</option><option value="f">女性</option></select>
           </label>
@@ -387,13 +472,13 @@ function out(obj) {
           <li>訳は次の行に日本語だけで書いてもOK</li>
           <li>同じ人が続けて話すときは、もう一度「A:」と書く</li>
           <li>空いている行は無視されます</li>
-          <li>アイコンには絵文字が使えます（👦👧🧑‍🏫🐶 など）</li>
+          <li>アイコンは「見本の画像」「画像をえらぶ」「頭文字」から選べます</li>
         </ul>
       </div>
     </div>
 
     <div class="actions">
-      <button class="cbtn danger" id="edDelete">🗑 この会話を削除</button>
+      <button class="cbtn danger" id="edDelete">この会話を削除</button>
       <span class="spacer"></span>
       <button class="cbtn" id="edCancel">キャンセル</button>
       <button class="cbtn primary" id="edSave">保存して表示</button>
@@ -410,12 +495,32 @@ function out(obj) {
 const STORE_KEY = "jh_chat_model_v1";
 const FONT_SIZES = [18, 22, 26, 32, 40, 48];
 
+// 見本のアイコン画像（ファイルの中に埋めこんである）
+const PRESET_ICONS = {
+  woman: "data:image/jpeg;base64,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"
+};
+// アイコンの値：""（名前の頭文字）／"preset:名前"（見本の画像）／"data:image/..."（えらんだ画像）
+function iconSrc(ico){
+  ico = String(ico || "");
+  if(ico.startsWith("preset:")) return PRESET_ICONS[ico.slice(7)] || null;
+  if(/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(ico)) return ico;
+  return null;
+}
+function avatarInner(conv, who){
+  const ico = conv["ico"+who] || "";
+  const src = iconSrc(ico);
+  if(src) return `<img src="${src}" alt="">`;
+  const t = (!ico.startsWith("preset:") && !ico.startsWith("data:") && ico) || (conv["name"+who] || who).trim().charAt(0).toUpperCase();
+  return `<span class="ltr">${esc(t)}</span>`;
+}
+function avatarClass(conv, who){ return iconSrc(conv["ico"+who]) ? "has-img" : "who-" + who; }
+
 const SAMPLES = [
   {
     id: "sample-sports", createdAt: 0, updatedAt: 0,
     title: "好きなスポーツをたずねよう（中1）",
-    nameA: "Ken", icoA: "👦", voiceA: "m",
-    nameB: "Emma", icoB: "👧", voiceB: "f",
+    nameA: "Ken", icoA: "", voiceA: "m",
+    nameB: "Emma", icoB: "preset:woman", voiceB: "f",
     right: "A", rightName: true,
     script:
 `A: Hi, Emma! | やあ、エマ！
@@ -426,13 +531,13 @@ A: [What] sport do you like? | 何のスポーツが好き？
 B: I like tennis. How about you? | テニスが好き。あなたは？
 A: I like soccer. I play it every Sunday. | ぼくはサッカーが好き。毎週日曜日にしているよ。
 B: Cool! Let's play together sometime. | いいね！今度いっしょにやろうよ。
-A: Sure! 👍 | もちろん！`
+A: Sure! | もちろん！`
   },
   {
     id: "sample-weekend", createdAt: 1, updatedAt: 0,
     title: "週末にしたこと（中2）",
-    nameA: "Tom", icoA: "🧑", voiceA: "m",
-    nameB: "Yuki", icoB: "👧", voiceB: "f",
+    nameA: "Tom", icoA: "", voiceA: "m",
+    nameB: "Yuki", icoB: "", voiceB: "f",
     right: "A", rightName: true,
     script:
 `A: Hi, Yuki. How was your weekend? | やあ、ユキ。週末はどうだった？
@@ -440,7 +545,7 @@ B: It was great! | 最高だったよ！
 A: What did you do? | 何をしたの？
 B: I [went] to the zoo with my family. | 家族と動物園に行ったよ。
 A: That's nice. What did you see? | いいね。何を見たの？
-B: I [saw] pandas. They were so cute! 🐼 | パンダを見たよ。すごくかわいかった！
+B: I [saw] pandas. They were so cute! | パンダを見たよ。すごくかわいかった！
 A: Sounds fun! | 楽しそう！`
   }
 ];
@@ -451,8 +556,15 @@ function load(){
   let s = null;
   try{ s = JSON.parse(localStorage.getItem(STORE_KEY)); }catch(e){}
   if(!s || !Array.isArray(s.convs)) s = {convs: SAMPLES.map(c => ({...c})), currentId:null, prefs:{}};
-  s.prefs = Object.assign({speech:true, rate:0.9, trans:false, fs:26}, s.prefs);
-  s.sync = s.sync || null;       // {url, key}：同期の設定（この端末だけに保存）
+  s.prefs = Object.assign({barHidden:false, speechMode:"tap", rate:0.9, trans:false, fs:26}, s.prefs);
+  if(!["auto","tap","off"].includes(s.prefs.speechMode)) s.prefs.speechMode = "tap";
+  delete s.prefs.speech;   // 古い設定（オン／オフ）は使わない
+  s.sync = s.sync || null;
+  // まだ書きかえていない見本の会話は、最新の見本に入れかえる
+  SAMPLES.forEach(sm => {
+    const i = s.convs.findIndex(c => c.id === sm.id);
+    if(i >= 0 && !s.convs[i].deleted && !(s.convs[i].updatedAt > 0)) s.convs[i] = {...sm};
+  });       // {url, key}：同期の設定（この端末だけに保存）
   ensureLive(s);
   return s;
 }
@@ -554,7 +666,8 @@ function setHeader(){
   const conv = cur();
   const leftWho = conv.right === "A" ? "B" : "A";
   $("headName").textContent = conv["name"+leftWho] || leftWho;
-  $("headIco").textContent = conv["ico"+leftWho] || "";
+  $("headIco").className = "avatar " + avatarClass(conv, leftWho);
+  $("headIco").innerHTML = avatarInner(conv, leftWho);
 }
 
 function render(animateLast){
@@ -580,9 +693,10 @@ function render(animateLast){
     if(m.ja) inner += `<div class="ja">${esc(m.ja).replace(/\n/g,"<br>")}</div>`;
     const showName = first && (side === "left" || conv.rightName);
     html += `<div class="${cls}" data-i="${i}">`
-      + (side === "left" ? `<div class="avatar${first ? "" : " ghost"}">${esc(conv["ico"+m.who] || "🙂")}</div>` : "")
+      + (side === "left" ? `<div class="avatar ${avatarClass(conv, m.who)}${first ? "" : " ghost"}">${avatarInner(conv, m.who)}</div>` : "")
       + `<div class="mbody">${showName ? `<div class="name">${esc(name)}</div>` : ""}`
-      + `<div class="bubble">${inner}</div></div></div>`;
+      + `<div class="brow"><div class="bubble">${inner}</div>`
+      + `<button class="say" type="button" aria-label="読み上げる" title="読み上げる"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg></button></div></div></div>`;
   }
   chat.innerHTML = html;
   $("progress").textContent = shown >= msgs.length && msgs.length ? "おわり" : `${shown} / ${msgs.length}`;
@@ -595,7 +709,7 @@ function next(){
   if(shown >= msgs.length) return;
   shown++;
   render(true);
-  if(state.prefs.speech) speak(shown-1);
+  if(state.prefs.speechMode === "auto") speak(shown-1);
 }
 function prev(){
   if(shown === 0) return;
@@ -683,24 +797,27 @@ chat.addEventListener("click", e => {
     if(revealed.has(key)){ revealed.delete(key); blank.classList.remove("open"); }
     else{
       revealed.add(key); blank.classList.add("open");
-      if(state.prefs.speech) speak(Number(key.split("-")[0]));
+      if(state.prefs.speechMode === "auto") speak(Number(key.split("-")[0]));
     }
     return;
   }
-  const msg = e.target.closest(".msg");
-  if(msg && e.target.closest(".bubble")){ speak(Number(msg.dataset.i)); return; }
-  next();
+  const say = e.target.closest(".say");
+  if(say){ speak(Number(say.closest(".msg").dataset.i)); say.blur(); return; }
+  next();   // 吹き出しや背景をクリック → 次へ
 });
 
 document.addEventListener("keydown", e => {
   if(!$("editor").hidden) { if(e.key === "Escape") closeEditor(); return; }
   if(!$("syncPanel").hidden) { if(e.key === "Escape") closeSyncPanel(); return; }
+  if(!$("menu").hidden && e.key === "Escape"){ closeMenu(); return; }
   if(e.target.matches("input,textarea,select")) return;
   const k = e.key;
   if([" ", "Enter", "ArrowRight", "ArrowDown", "PageDown"].includes(k)){ e.preventDefault(); next(); }
   else if(["ArrowLeft", "ArrowUp", "PageUp", "Backspace"].includes(k)){ e.preventDefault(); prev(); }
   else if(k === "Home"){ e.preventDefault(); reset(); }
   else if(k === "End"){ e.preventDefault(); showAll(); }
+  else if(k === "h" || k === "H"){ e.preventDefault(); setBarHidden(!state.prefs.barHidden); }
+  else if((k === "s" || k === "S") && shown > 0 && state.prefs.speechMode !== "off"){ e.preventDefault(); speak(shown-1); }
 });
 
 // ボタンを押したあとフォーカスを外す（スペースキーで二重に動かないように）
@@ -710,16 +827,42 @@ onBtn("btnPrev", prev);
 onBtn("btnReset", reset);
 onBtn("btnAll", showAll);
 
+/* ---------- メニューとバー ---------- */
+function openMenu(){ $("menu").hidden = false; $("btnMenu").setAttribute("aria-expanded", "true"); }
+function closeMenu(){ $("menu").hidden = true; $("btnMenu").setAttribute("aria-expanded", "false"); }
+onBtn("btnMenu", () => $("menu").hidden ? openMenu() : closeMenu());
+// メニューのボタンを押したら閉じる（文字の大きさだけは続けて押せるように開いたまま）
+$("menu").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if(b && !b.classList.contains("keep")) closeMenu();
+});
+// メニューの外をクリックしたら閉じるだけ（会話は進めない）
+document.addEventListener("click", e => {
+  if($("menu").hidden) return;
+  if(e.target.closest("#menu") || e.target.closest("#btnMenu")) return;
+  closeMenu(); e.stopPropagation(); e.preventDefault();
+}, true);
+function setBarHidden(h){ state.prefs.barHidden = h; closeMenu(); save(); applyPrefs(); }
+onBtn("btnHideBar", () => setBarHidden(true));
+onBtn("btnShowBar", () => setBarHidden(false));
+
 /* ---------- ツールバー ---------- */
 function applyPrefs(){
   const p = state.prefs;
-  $("tgSpeech").setAttribute("aria-pressed", String(!!p.speech));
+  $("speechMode").value = p.speechMode;
+  document.body.classList.toggle("speech-off", p.speechMode === "off" || !window.speechSynthesis);
   $("tgTrans").setAttribute("aria-pressed", String(!!p.trans));
   document.body.classList.toggle("no-trans", !p.trans);
   $("rateSel").value = String(p.rate);
   document.documentElement.style.setProperty("--fs", p.fs + "px");
+  document.body.classList.toggle("bar-hidden", !!p.barHidden);
+  $("btnShowBar").hidden = !p.barHidden;
 }
-onBtn("tgSpeech", () => { state.prefs.speech = !state.prefs.speech; if(!state.prefs.speech) stopSpeech(); save(); applyPrefs(); });
+$("speechMode").addEventListener("change", e => {
+  state.prefs.speechMode = e.target.value;
+  if(state.prefs.speechMode !== "auto") stopSpeech();
+  save(); applyPrefs(); e.target.blur();
+});
 onBtn("tgTrans", () => { state.prefs.trans = !state.prefs.trans; save(); applyPrefs(); });
 onBtn("tgAns", () => {
   const on = !document.body.classList.contains("show-ans");
@@ -756,13 +899,14 @@ function openEditor(conv, isNew){
   draft = {...conv}; draftIsNew = isNew;
   $("edTitle").textContent = isNew ? "新しい会話をつくる" : "会話を編集";
   $("fTitle").value = draft.title || "";
-  $("fNameA").value = draft.nameA || ""; $("fIcoA").value = draft.icoA || ""; $("fVoiceA").value = draft.voiceA || "m";
-  $("fNameB").value = draft.nameB || ""; $("fIcoB").value = draft.icoB || ""; $("fVoiceB").value = draft.voiceB || "f";
+  $("fNameA").value = draft.nameA || ""; $("fVoiceA").value = draft.voiceA || "m";
+  $("fNameB").value = draft.nameB || ""; $("fVoiceB").value = draft.voiceB || "f";
   document.querySelector(`input[name=fRight][value="${draft.right === "B" ? "B" : "A"}"]`).checked = true;
   $("fRightName").checked = draft.rightName !== false;
   $("fScript").value = draft.script || "";
   $("edDelete").hidden = isNew;
   stopSpeech();
+  updateIconPreview();
   $("editor").hidden = false;
   updateCheck();
   $("fScript").focus();
@@ -771,8 +915,8 @@ function readForm(){
   return {
     ...draft,
     title: $("fTitle").value.trim(),
-    nameA: $("fNameA").value.trim(), icoA: $("fIcoA").value.trim(), voiceA: $("fVoiceA").value,
-    nameB: $("fNameB").value.trim(), icoB: $("fIcoB").value.trim(), voiceB: $("fVoiceB").value,
+    nameA: $("fNameA").value.trim(), voiceA: $("fVoiceA").value,
+    nameB: $("fNameB").value.trim(), voiceB: $("fVoiceB").value,
     right: document.querySelector("input[name=fRight]:checked").value,
     rightName: $("fRightName").checked,
     script: $("fScript").value
@@ -780,14 +924,51 @@ function readForm(){
 }
 function updateCheck(){
   const {msgs, warns} = parseScript(readForm());
-  let h = msgs.length ? `<span class="ok">✔ ${msgs.length}個のメッセージ</span>` : `<span class="warn">メッセージがまだありません</span>`;
+  let h = msgs.length ? `<span class="ok">${msgs.length}個のメッセージ</span>` : `<span class="warn">メッセージがまだありません</span>`;
   const nBlank = msgs.reduce((n, m) => n + tokens(m.text).filter(t => t.t === "blank").length, 0);
   const nJa = msgs.filter(m => m.ja).length;
   if(msgs.length) h += `　（穴あき ${nBlank}か所・訳つき ${nJa}個）`;
-  if(warns.length) h += "<br>" + warns.map(w => `<span class="warn">⚠ ${esc(w)}</span>`).join("<br>");
+  if(warns.length) h += "<br>" + warns.map(w => `<span class="warn">注意：${esc(w)}</span>`).join("<br>");
   $("check").innerHTML = h;
 }
-["fScript","fNameA","fNameB"].forEach(id => $(id).addEventListener("input", updateCheck));
+["fScript","fNameA","fNameB"].forEach(id => $(id).addEventListener("input", () => { updateCheck(); updateIconPreview(); }));
+
+/* アイコンえらび */
+function updateIconPreview(){
+  if(!draft) return;
+  const c = readForm();
+  ["A","B"].forEach(w => {
+    $("pv"+w).className = "avatar " + avatarClass(c, w);
+    $("pv"+w).innerHTML = avatarInner(c, w);
+  });
+}
+document.querySelectorAll(".icopick .mini").forEach(btn => btn.addEventListener("click", () => {
+  const w = btn.dataset.who, act = btn.dataset.act;
+  if(act === "preset") draft["ico"+w] = "preset:woman";
+  else if(act === "letter") draft["ico"+w] = "";
+  else if(act === "file"){ $("file"+w).click(); return; }
+  updateIconPreview();
+}));
+// えらんだ画像は、まん中を正方形に切りとって小さくしてから保存する（同期でも重くならないように）
+["A","B"].forEach(w => $("file"+w).addEventListener("change", e => {
+  const f = e.target.files[0]; e.target.value = "";
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const size = 160, cv = document.createElement("canvas");
+      cv.width = cv.height = size;
+      const s = Math.min(img.width, img.height);
+      cv.getContext("2d").drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
+      draft["ico"+w] = cv.toDataURL("image/jpeg", 0.85);
+      updateIconPreview();
+    };
+    img.onerror = () => alert("この画像は読みこめませんでした。JPEG か PNG の画像をえらんでください。");
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(f);
+}));
 function closeEditor(){ $("editor").hidden = true; draft = null; }
 
 onBtn("btnEdit", () => openEditor(cur(), false));
@@ -795,7 +976,7 @@ onBtn("btnNew", () => {
   const t = Date.now();
   openEditor({
     id: newId(), createdAt: t, updatedAt: t,
-    title: "", nameA: "A", icoA: "👦", voiceA: "m", nameB: "B", icoB: "👧", voiceB: "f",
+    title: "", nameA: "A", icoA: "", voiceA: "m", nameB: "B", icoB: "preset:woman", voiceB: "f",
     right: "A", rightName: true, script: "A: \nB: "
   }, true);
 });
@@ -832,10 +1013,11 @@ const hhmm = d => d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0");
 
 function setSyncLabel(){
   const b = $("btnSync");
-  if(!state.sync){ b.textContent = "☁️ 同期"; b.className = "tbtn"; }
-  else if(syncBusy){ b.textContent = "☁️ 同期中…"; b.className = "tbtn"; }
-  else if(syncErr){ b.textContent = "⚠️ 同期できません"; b.className = "tbtn sync-err"; }
-  else { b.textContent = lastSync ? `☁️ 同期 ${hhmm(lastSync)}` : "☁️ 同期"; b.className = "tbtn sync-ok"; }
+  const dot = '<span class="dot"></span>';
+  if(!state.sync){ b.innerHTML = dot + "同期"; b.className = "tbtn"; }
+  else if(syncBusy){ b.innerHTML = dot + "同期中…"; b.className = "tbtn"; }
+  else if(syncErr){ b.innerHTML = dot + "同期できません"; b.className = "tbtn sync-err"; }
+  else { b.innerHTML = dot + (lastSync ? `同期 ${hhmm(lastSync)}` : "同期"); b.className = "tbtn sync-ok"; }
 }
 
 async function sync(){
@@ -911,8 +1093,8 @@ function updateSyncPanel(){
   const box = $("syncStatus");
   if(!state.sync){ box.className = "status-box"; box.textContent = "まだ同期していません（会話はこの端末の中だけに保存されています）"; }
   else if(syncBusy){ box.className = "status-box"; box.textContent = "同期しています…"; }
-  else if(syncErr){ box.className = "status-box err"; box.textContent = "⚠ 同期できませんでした：" + syncErr; }
-  else { box.className = "status-box ok"; box.textContent = "✔ 同期できています" + (lastSync ? `（最後に同期した時刻 ${hhmm(lastSync)}）` : ""); }
+  else if(syncErr){ box.className = "status-box err"; box.textContent = "同期できませんでした：" + syncErr; }
+  else { box.className = "status-box ok"; box.textContent = "同期できています" + (lastSync ? `（最後に同期した時刻 ${hhmm(lastSync)}）` : ""); }
   $("sShare").hidden = !state.sync;
   $("sOff").hidden = !state.sync;
   $("sLink").value = setupLink();
@@ -932,7 +1114,7 @@ async function copyText(inputEl, btn){
   const text = inputEl.value;
   try{ await navigator.clipboard.writeText(text); }
   catch(e){ inputEl.select(); document.execCommand("copy"); }
-  const old = btn.textContent; btn.textContent = "✔ コピーしました";
+  const old = btn.textContent; btn.textContent = "コピーしました";
   setTimeout(() => btn.textContent = old, 1500);
 }
 
@@ -975,7 +1157,7 @@ setInterval(() => { if(document.visibilityState === "visible") sync(); }, 120000
 
 /* ---------- はじめ ---------- */
 // 「← ポータル」は、ポータルの apps フォルダの中に置いたときだけ表示する
-if(!/\/apps\/[^/]*$/.test(location.pathname)) document.querySelector(".toolbar a.home").hidden = true;
+if(!/\/apps\/[^/]*$/.test(location.pathname)) document.querySelector(".menu a.home").hidden = true;
 applyPrefs();
 checkSetupLink();
 fillSelect();
