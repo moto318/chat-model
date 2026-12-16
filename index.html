@@ -281,7 +281,7 @@ textarea{
   </div>
   <p class="mnote">キー操作：スペース／→＝次へ　←＝戻る　S＝読み上げ　H＝バーをかくす</p>
   <a class="home" href="../index.html">← ポータルにもどる</a>
-  <p class="mver">やりとりモデル v2.0</p>
+  <p class="mver">やりとりモデル v2.1</p>
 </div>
 
 <!-- バーをかくしているときだけ出る小さなボタン -->
@@ -1146,9 +1146,13 @@ function checkSetupLink(){
   const cfg = decodeSetup(location.hash);
   if(!cfg) return;
   history.replaceState(null, "", location.href.split("#")[0]);
-  if(!confirm("この端末で同期を始めますか？\n（同じ会話がほかの端末と共有されます）")) return;
-  state.sync = cfg; save(); setSyncLabel();
+  if(!confirm("この端末で同期を始めますか？\n（同じ会話がほかの端末と共有されます）")) return false;
+  state.sync = cfg; syncErr = ""; lastSync = null;
+  save(); setSyncLabel(); updateSyncPanel();
+  return true;
 }
+// アプリを開いたままのタブに設定リンクを貼りつけたとき（ページが読みなおされない）にも読みこむ
+window.addEventListener("hashchange", () => { if(checkSetupLink()) sync(); });
 
 // 画面にもどってきたとき・ネットにつながったとき・2分ごとに同期
 document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") sync(); });
