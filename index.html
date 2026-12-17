@@ -180,6 +180,7 @@ body.no-trans .ja{display:none}
   min-height:40px;padding:6px 10px;border:1px solid #c8d1dc;border-radius:8px;font-size:1rem;font-weight:400;color:var(--ink);
 }
 .field.grow{flex:1;min-width:220px}
+.scripthead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
 .person{border:1px solid #dde3ea;border-radius:12px;padding:10px 12px;flex:1;min-width:280px}
 .person h3{margin:0 0 8px;font-size:.95rem}
 .person .row{margin:0}
@@ -281,7 +282,7 @@ textarea{
   </div>
   <p class="mnote">キー操作：スペース／→＝次へ　←＝戻る　S＝読み上げ　H＝バーをかくす</p>
   <a class="home" href="../index.html">← ポータルにもどる</a>
-  <p class="mver">やりとりモデル v2.1</p>
+  <p class="mver">やりとりモデル v2.2</p>
 </div>
 
 <!-- バーをかくしているときだけ出る小さなボタン -->
@@ -456,9 +457,11 @@ function out(obj) {
 
     <div class="editwrap">
       <div>
-        <label class="field">会話（1行に1メッセージ）
-          <textarea id="fScript" spellcheck="false"></textarea>
-        </label>
+        <div class="scripthead">
+          <label class="field" for="fScript">会話（1行に1メッセージ）</label>
+          <button type="button" class="mini" id="edCopy">全文をコピー</button>
+        </div>
+        <textarea id="fScript" spellcheck="false"></textarea>
         <div id="check"></div>
       </div>
       <div class="howto">
@@ -981,6 +984,8 @@ onBtn("btnNew", () => {
   }, true);
 });
 onBtn("edCancel", closeEditor);
+// 会話の欄をまるごとコピー（そのまま別の会話に貼りつけられる形）
+$("edCopy").addEventListener("click", e => copyText($("fScript"), e.currentTarget));
 onBtn("edSave", () => {
   const c = readForm();
   if(!c.title) c.title = "やりとり";
